@@ -314,3 +314,46 @@ body {
     color: #555555;
     width: 40px;
 }
+
+/* === メッセージディスプレイ === */
+.message-display {
+    background-color: #fffacd;
+    border: 3px solid #d4af37;
+    border-radius: 6px;
+    padding: 15px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.message-display.hidden {
+    display: none !important;
+}
+.message-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+}
+#message-text {
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+    color: #333333;
+    flex: 1;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.message-close-btn {
+    background-color: #4a5f35;
+    color: white;
+    border: none;
+    padding: 6px 15px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.message-close-btn:hover {
+    background-color: #3d4f2d;
+}

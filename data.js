@@ -12,7 +12,8 @@ const countries = {
         neighbors: ["zhao", "wei", "han", "chu"], 
         generals: ["白起", "胡傷", "王齕", "張唐", "蒙驁"],
         availableGenerals: ["楊端和", "李信", "蒙恬", "蒙武", "王翦", "王賁", "桓騎"],
-        armyDistribution: {} // 各将軍への兵力割当用
+        armyDistribution: {}, // 各将軍への兵力割当用
+        strategists: []
     },
     chu: {
         originalKey: "chu",
@@ -27,7 +28,8 @@ const countries = {
         neighbors: ["qin", "han", "wei", "qi"], 
         generals: ["汗明", "項燕", "臨武君", "荘蹻", "景陽"],
         availableGenerals: ["荘王", "子玉", "淖歯", "屈瑕", "李園", "項翼", "白麗"],
-        armyDistribution: {}
+        armyDistribution: {},
+        strategists: []
     },
     zhao: {
         originalKey: "zhao",
@@ -42,7 +44,8 @@ const countries = {
         neighbors: ["qin", "wei", "qi", "yan"], 
         generals: ["廉頗", "趙奢", "李牧", "龐煖", "慶舎"],
         availableGenerals: ["楽乗", "司馬尚", "趙括", "傅抵", "藺相如", "扈輒", "李同"],
-        armyDistribution: {}
+        armyDistribution: {},
+        strategists: []
     },
     yan: {
         originalKey: "yan",
@@ -57,7 +60,8 @@ const countries = {
         neighbors: ["zhao", "qi"], 
         generals: ["郭隗", "劇辛", "楽毅", "栗腹", "太子丹"],
         availableGenerals: ["秦開", "騎劫", "楽間", "オルド", "荊軻", "卿秦"],
-        armyDistribution: {}
+        armyDistribution: {},
+        strategists: []
     },
     wei: {
         originalKey: "wei",
@@ -72,7 +76,8 @@ const countries = {
         neighbors: ["qin", "han", "zhao", "qi", "chu"], 
         generals: ["呉起", "信陵君", "龐涓", "呉慶", "楽羊"],
         availableGenerals: ["呉鳳明", "張儀", "魏章", "西門豹", "晋鄙", "芒卯"],
-        armyDistribution: {}
+        armyDistribution: {},
+        strategists: []
     },
     han: {
         originalKey: "han",
@@ -87,7 +92,8 @@ const countries = {
         neighbors: ["qin", "wei", "chu"], 
         generals: ["成恢", "靳黈", "暴鳶", "公孫喜", "馮亭"],
         availableGenerals: ["姫兀", "暴勝之", "区", "段規", "張開地", "韓非"],
-        armyDistribution: {}
+        armyDistribution: {},
+        strategists: []
     },
     qi: {
         originalKey: "qi",
@@ -100,8 +106,9 @@ const countries = {
         rice: 30,        
         maxRice: 80,
         neighbors: ["yan", "zhao", "wei", "chu"], 
-        generals: ["后勝", "孫菴", "田忌", "田単", "模昌君"],
+        generals: ["后勝", "孫臏", "田忌", "田単", "模昌君"],
         availableGenerals: ["田穰苴", "顔聚", "王蠋", "田開地", "触龍", "匡章"],
-        armyDistribution: {}
+        armyDistribution: {},
+        strategists: []
     }
 };

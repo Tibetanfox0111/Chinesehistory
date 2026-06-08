@@ -31,6 +31,13 @@
                 <div id="current-year-display">紀元前250年 春</div>
             </div>
 
+            <div id="message-display" class="message-display hidden">
+                <div class="message-content">
+                    <p id="message-text"></p>
+                    <button id="message-close-btn" class="message-close-btn" onclick="closeMessageDisplay()">OK</button>
+                </div>
+            </div>
+
             <div class="game-main-content">
                 <div class="panel-left">
                     <div class="status-box">
@@ -41,13 +48,14 @@
                         <p>兵糧：<span id="stat-food">〇〇</span></p>
                         <p style="margin-bottom: 2px;">石高：<span id="stat-rice">〇〇</span> / <span id="stat-max-rice">〇〇</span></p>
                         <p style="color: #4a5f35; margin-top: 2px;">使者：<span id="stat-diplomats">0</span>人</p>
+                        <p style="color: #4a5f35; margin-top: 2px;">軍師：<span id="stat-strategists">0</span>人</p>
                         <div id="law-status-indicator" style="font-size:12px; color:#666; margin-top:5px;"></div>
                     </div>
                     <div class="recruitment-box">
                         <button onclick="openSpyModal()">間諜雇用 (国費-80)</button>
                         <button onclick="openGeneralHireModal()">将軍雇用 (国費-150)</button>
+                        <button onclick="openStrategistHireModal()">軍師雇用 (国費-150)</button>
                         <button onclick="confirmBuyDiplomat()">使者雇用 (国費-50)</button>
-                        <button onclick="alert('軍師雇用（未実装）')">軍師雇用</button>
                     </div>
                 </div>
 
@@ -67,6 +75,7 @@
                         <button onclick="openDiplomacyModal()">外交交渉</button>
                         <button onclick="openGreatWallModal()">長城建設</button>
                         <button onclick="openDistributionModal()" style="background-color: #faf0da; border-color: #d4af37;">軍の配分</button>
+                        <button onclick="openStrategistMoveModal()" style="background-color: #faf0da; border-color: #d4af37;">軍師移動</button>
                     </div>
                 </div>
             </div>
@@ -246,6 +255,31 @@
         </div>
     </div>
 
+    <div id="strategist-hire-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2>軍師雇用と配属</h2>
+            <p class="sub-text">国費 150 を支払い、1名の軍師を雇用して将軍へ配属します</p>
+            <hr>
+            <div id="hire-strategist-list" class="selection-grid"></div>
+            <hr>
+            <div class="modal-actions">
+                <button class="modal-btn cancel-btn" onclick="closeStrategistHireModal()">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="strategist-move-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2>軍師の移動</h2>
+            <p class="sub-text">軍師を別の将軍へ再配属できます</p>
+            <hr>
+            <div id="strategist-move-step" class="selection-grid"></div>
+            <hr>
+            <div class="modal-actions">
+                <button class="modal-btn cancel-btn" onclick="closeStrategistMoveModal()">閉じる</button>
+            </div>
+        </div>
+    </div>
 
     <script src="data.js"></script>
     <script src="cp.js"></script>
@@ -258,8 +292,9 @@
         let seasonIndex = 0; 
 
         let taxRate = 10;          
-        let hasSwordHunt = false;  
+        let swordHuntYears = 0;  
         let landSurveyYears = 0;   
+        let mobilizationYears = 0;
         let diplomatCount = 0; 
         let hasGreatWall = false; 
 
@@ -282,9 +317,22 @@
 
         // 将軍雇用一時データ
         let pendingGeneralName = null;
+        let pendingStrategistGeneral = null;
+        let pendingStrategistMoveName = null;
+        let pendingStrategistMoveTargetGeneral = null;
 
         // 軍の配分一時データ
         let tempDistribution = {};
+
+        // メッセージを画面上に表示する関数
+        function showMessage(msg) {
+            document.getElementById('message-text').textContent = msg;
+            document.getElementById('message-display').classList.remove('hidden');
+        }
+
+        function closeMessageDisplay() {
+            document.getElementById('message-display').classList.add('hidden');
+        }
 
         window.onload = function() {
             const countryListDiv = document.getElementById('country-list');
@@ -344,10 +392,12 @@
             document.getElementById('stat-rice').textContent = playerCountry.rice;
             document.getElementById('stat-max-rice').textContent = playerCountry.maxRice;
             document.getElementById('stat-diplomats').textContent = diplomatCount;
+            document.getElementById('stat-strategists').textContent = playerCountry.strategists.length;
 
             let statusText = `税率: ${taxRate}%`;
-            if (hasSwordHunt) statusText += " | 刀狩施行中";
+            if (swordHuntYears > 0) statusText += ` | 刀狩施行中(残${swordHuntYears}年)`;
             if (landSurveyYears > 0) statusText += ` | 検地効果(残${landSurveyYears}年)`;
+            if (mobilizationYears > 0) statusText += ` | 国民総動員令(残${mobilizationYears}年)`;
             if (hasGreatWall) statusText += " | 萬里の長城完成";
             document.getElementById('law-status-indicator').textContent = statusText;
         }
@@ -355,7 +405,7 @@
         function confirmBuyDiplomat() {
             const playerCountry = countries[selectedCountryKey];
             if (playerCountry.money < 50) {
-                alert("国費が足りないため、使者を雇えません！(必要国費: 50)");
+                showMessage("国費が足りないため、使者を雇えません！(必要国費: 50)");
                 return;
             }
             openConfirmModal('buyDiplomat');
@@ -365,7 +415,7 @@
             const playerCountry = countries[selectedCountryKey];
             playerCountry.money -= 50;
             diplomatCount++;
-            alert("国費50を投じて使者を1人雇用しました！");
+            showMessage("国費50を投じて使者を1人雇用しました！");
             endTurn(); 
         }
 
@@ -374,19 +424,26 @@
 
             if (seasons[seasonIndex] === "秋") {
                 let harvestAmount = playerCountry.rice * 5; 
-                if (hasSwordHunt) harvestAmount = Math.floor(harvestAmount * 1.3); 
+                if (swordHuntYears > 0) harvestAmount = Math.floor(harvestAmount * 1.3); 
                 playerCountry.food += harvestAmount;
                 
                 let taxIncome = Math.floor(playerCountry.population * (taxRate / 10));
                 playerCountry.money += taxIncome;
-                alert(`【秋の収穫】\n石高と税率に基づき、兵糧が ${harvestAmount}、国費が ${taxIncome} 増加しました！`);
+                showMessage(`【秋の収穫】\n石高と税率に基づき、兵糧が ${harvestAmount}、国費が ${taxIncome} 増加しました！`);
             }
 
             seasonIndex++;
             if (seasonIndex >= 4) {
                 seasonIndex = 0;
                 currentYear--; 
+                if (swordHuntYears > 0) swordHuntYears--;
                 if (landSurveyYears > 0) landSurveyYears--;
+                if (mobilizationYears > 0) mobilizationYears--;
+
+                // 年替わり時に石高が1年につき5減少（検地中は減少しない）
+                if (landSurveyYears <= 0) {
+                    playerCountry.rice = Math.max(0, playerCountry.rice - 5);
+                }
             }
 
             updateYearDisplay();
@@ -407,11 +464,11 @@
                 const targetName = countries[invasionTargetKey].name;
                 msgElement.textContent = `${targetName}国へ軍事侵攻を行いますか？`;
             } else if (actionType === 'law_swordHunt') {
-                msgElement.textContent = "「刀狩」を施行しますか？\n(兵糧収穫増加 / 不満度+15)";
+                msgElement.textContent = "「刀狩」を施行しますか？\n(2年間、兵糧収穫増加 / 不満度+15)";
             } else if (actionType === 'law_landSurvey') {
-                msgElement.textContent = "「検地」を施行しますか？\n(2年間、石高減少を阻止)";
+                msgElement.textContent = "「検地」を施行しますか？\n(3年間、石高減少を阻止)";
             } else if (actionType === 'law_mobilization') {
-                msgElement.textContent = "「国民総動員令」を発令しますか？\n(不満度+40 / 兵力+20万)";
+                msgElement.textContent = "「国民総動員令」を発令しますか？\n(1年間、兵力増強 / 不満度+40)";
             } else if (actionType === 'law_taxChange') {
                 msgElement.textContent = `税率を ${tempTaxRate}% に変更しますか？`;
             } else if (actionType === 'greatWall') {
@@ -429,6 +486,10 @@
                 msgElement.textContent = `${countries[spyTargetKey].name}国の「${spyTargetGeneralName}」へ将軍暗殺を仕掛けますか？`;
             } else if (actionType === 'hireGeneral') {
                 msgElement.textContent = `将軍「${pendingGeneralName}」を雇用しますか？\n(国費-150)`;
+            } else if (actionType === 'hireStrategist') {
+                msgElement.textContent = `軍師を雇用して「${pendingStrategistGeneral}」に配属しますか？\n(国費-150)`;
+            } else if (actionType === 'moveStrategist') {
+                msgElement.textContent = `軍師「${pendingStrategistMoveName}」を「${pendingStrategistMoveTargetGeneral}」に再配属しますか？`;
             } else if (actionType === 'buyDiplomat') {
                 msgElement.textContent = "使者を雇用しますか？\n(国費-50)";
             } else if (actionType === 'distribution') {
@@ -447,9 +508,9 @@
             const playerCountry = countries[selectedCountryKey];
             if (playerCountry.rice < playerCountry.maxRice) {
                 playerCountry.rice = Math.min(playerCountry.rice + 10, playerCountry.maxRice);
-                alert(`国土を開墾しました。石高が向上しました！（現在の石高: ${playerCountry.rice}/${playerCountry.maxRice}）`);
+                showMessage(`国土を開墾しました。石高が向上しました！（現在の石高: ${playerCountry.rice}/${playerCountry.maxRice}）`);
             } else {
-                alert("これ以上開墾できる土地がありません！");
+                showMessage("これ以上開墾できる土地がありません！");
             }
             endTurn();
         }
@@ -457,20 +518,20 @@
         function runTraining() {
             const playerCountry = countries[selectedCountryKey];
             playerCountry.troops += 5;
-            alert(`猛訓練により、我が軍の精強さが増しました！（兵力+5万人）`);
+            showMessage(`猛訓練により、我が軍の精強さが増しました！（兵力+5万人）`);
             endTurn();
         }
 
         /* --- 長城建設の制御ロジック --- */
         function openGreatWallModal() {
             if (hasGreatWall) {
-                alert("長城は既に建設されています！");
+                showMessage("長城は既に建設されています！");
                 return;
             }
             if (checkGreatWallEligibility()) {
                 openConfirmModal('greatWall');
             } else {
-                alert("長城建設は「秦・趙・燕」のいずれかの領土を有している国しか実行できません！");
+                showMessage("長城建設は「秦・趙・燕」のいずれかの領土を有している国しか実行できません！");
             }
         }
 
@@ -484,13 +545,13 @@
         function runBuildWall() {
             const playerCountry = countries[selectedCountryKey];
             if (playerCountry.money < 100) {
-                alert("国費が足りないため、長城を建設できません！");
+                showMessage("国費が足りないため、長城を建設できません！");
                 return;
             }
             playerCountry.money -= 100;
             playerCountry.discontent = Math.max(0, playerCountry.discontent - 10);
             hasGreatWall = true;
-            alert("【長城建設完了】\n北方の防衛線「万里の長城」を築き上げました！(国費-100 / 不満度-10)");
+            showMessage("【長城建設完了】\n北方の防衛線「万里の長城」を築き上げました！(国費-100 / 不満度-10)");
             endTurn();
         }
 
@@ -499,7 +560,7 @@
         function openGeneralHireModal() {
             const playerCountry = countries[selectedCountryKey];
             if (playerCountry.money < 150) {
-                alert("国費が足りないため、将軍を雇えません！(必要国費: 150)");
+                showMessage("国費が足りないため、将軍を雇えません！(必要国費: 150)");
                 return;
             }
 
@@ -534,7 +595,7 @@
         function runHireGeneral() {
             const playerCountry = countries[selectedCountryKey];
             if (playerCountry.money < 150) {
-                alert("国費がありません！");
+                showMessage("国費がありません！");
                 return;
             }
             playerCountry.money -= 150;
@@ -542,8 +603,183 @@
             playerCountry.generals.push(pendingGeneralName);
             playerCountry.armyDistribution[pendingGeneralName] = 0;
 
-            alert(`【将軍雇用】\n国費 150 を支払い、名高き将「${pendingGeneralName}」を我が軍に迎え入れました！`);
+            showMessage(`【将軍雇用】\n国費 150 を支払い、名高き将「${pendingGeneralName}」を我が軍に迎え入れました！`);
             endTurn(); 
+        }
+
+        function generalHasStrategist(playerCountry, generalName) {
+            return playerCountry.strategists.some(strat => strat.assignedTo === generalName);
+        }
+
+        function openStrategistHireModal() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 150) {
+                showMessage("国費が足りないため、軍師を雇えません！(必要国費: 150)");
+                return;
+            }
+            if (playerCountry.strategists.length >= 3) {
+                showMessage("この国には既に最大数の軍師が配属されています。(最大3人)");
+                return;
+            }
+
+            const listDiv = document.getElementById('hire-strategist-list');
+            listDiv.innerHTML = "";
+
+            const assignableGenerals = playerCountry.generals.filter(gen => !generalHasStrategist(playerCountry, gen));
+            if (assignableGenerals.length === 0) {
+                listDiv.innerHTML = "<p style='grid-column: span 2; text-align:center;'>現在配属できる将軍がいません。</p>";
+                document.getElementById('strategist-hire-modal').classList.remove('hidden');
+                return;
+            }
+
+            assignableGenerals.forEach(genName => {
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = `${genName} に配属`;
+                btn.onclick = function() {
+                    pendingStrategistGeneral = genName;
+                    closeStrategistHireModal();
+                    openConfirmModal('hireStrategist');
+                };
+                listDiv.appendChild(btn);
+            });
+
+            document.getElementById('strategist-hire-modal').classList.remove('hidden');
+        }
+
+        function closeStrategistHireModal() {
+            document.getElementById('strategist-hire-modal').classList.add('hidden');
+        }
+
+        // 軍師名をランダムに生成する（氏 + 名 の二文字）
+        function generateStrategistName(playerCountry) {
+            const surnames = ["李","龐","孫","蒙","趙","紫","白","楽","王","張","呉","淡","圓","棟","孟","孔"];
+            const givenNames = ["頗","明","燐","伯","唐","龍","亮","葛","所","仙","公","羅","苛","子","且","慶"];
+            let name;
+            let attempts = 0;
+            do {
+                const s = surnames[Math.floor(Math.random() * surnames.length)];
+                const g = givenNames[Math.floor(Math.random() * givenNames.length)];
+                name = s + g;
+                attempts++;
+                if (attempts > 100) break; // 念のため重複ループの防止
+            } while (playerCountry.strategists.some(strat => strat.name === name));
+            return name;
+        }
+
+        function runHireStrategist() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 150) {
+                showMessage("国費がありません！");
+                return;
+            }
+            if (!pendingStrategistGeneral) {
+                showMessage("配属先の将軍が選択されていません。");
+                return;
+            }
+
+            const strategistName = generateStrategistName(playerCountry);
+            playerCountry.money -= 150;
+            playerCountry.strategists.push({ name: strategistName, assignedTo: pendingStrategistGeneral });
+            updateStatusDisplay();
+
+            showMessage(`【軍師雇用】\n国費 150 を支払い、軍師「${strategistName}」を将軍「${pendingStrategistGeneral}」に配属しました！`);
+            pendingStrategistGeneral = null;
+            endTurn();
+        }
+
+        function openStrategistMoveModal() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.strategists.length === 0) {
+                showMessage("軍師が1人もいません。");
+                return;
+            }
+
+            pendingStrategistMoveName = null;
+            pendingStrategistMoveTargetGeneral = null;
+            renderStrategistMoveList();
+            document.getElementById('strategist-move-modal').classList.remove('hidden');
+        }
+
+        function closeStrategistMoveModal() {
+            document.getElementById('strategist-move-modal').classList.add('hidden');
+        }
+
+        function renderStrategistMoveList() {
+            const playerCountry = countries[selectedCountryKey];
+            const listDiv = document.getElementById('strategist-move-step');
+            listDiv.innerHTML = "";
+
+            if (playerCountry.strategists.length === 0) {
+                listDiv.innerHTML = "<p style='grid-column: span 2; text-align:center;'>軍師がいません。</p>";
+                return;
+            }
+
+            playerCountry.strategists.forEach(strat => {
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = `${strat.name} （${strat.assignedTo}）`;
+                btn.onclick = function() {
+                    pendingStrategistMoveName = strat.name;
+                    renderStrategistMoveTargets();
+                };
+                listDiv.appendChild(btn);
+            });
+        }
+
+        function renderStrategistMoveTargets() {
+            const playerCountry = countries[selectedCountryKey];
+            const listDiv = document.getElementById('strategist-move-step');
+            listDiv.innerHTML = "";
+
+            const selectedStrategist = playerCountry.strategists.find(strat => strat.name === pendingStrategistMoveName);
+            if (!selectedStrategist) {
+                listDiv.innerHTML = "<p style='grid-column: span 2; text-align:center;'>選択した軍師が見つかりません。</p>";
+                return;
+            }
+
+            const availableTargets = playerCountry.generals.filter(gen => {
+                return gen !== selectedStrategist.assignedTo && !generalHasStrategist(playerCountry, gen);
+            });
+
+            if (availableTargets.length === 0) {
+                listDiv.innerHTML = "<p style='grid-column: span 2; text-align:center;'>移動できる将軍がいません。</p>";
+                return;
+            }
+
+            listDiv.innerHTML = `<div style='grid-column: span 2; text-align:center; font-weight:bold;'>${selectedStrategist.name} をどの将軍に移動しますか？</div>`;
+            availableTargets.forEach(genName => {
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = genName;
+                btn.onclick = function() {
+                    pendingStrategistMoveTargetGeneral = genName;
+                    closeStrategistMoveModal();
+                    openConfirmModal('moveStrategist');
+                };
+                listDiv.appendChild(btn);
+            });
+        }
+
+        function runMoveStrategist() {
+            const playerCountry = countries[selectedCountryKey];
+            const strategist = playerCountry.strategists.find(strat => strat.name === pendingStrategistMoveName);
+            if (!strategist) {
+                alert("移動対象の軍師が見つかりません。");
+                return;
+            }
+            if (!pendingStrategistMoveTargetGeneral) {
+                alert("移動先の将軍が選択されていません。");
+                return;
+            }
+
+            strategist.assignedTo = pendingStrategistMoveTargetGeneral;
+            updateStatusDisplay();
+
+            alert(`【軍師移動】\n軍師「${strategist.name}」を将軍「${pendingStrategistMoveTargetGeneral}」へ移動しました。`);
+            pendingStrategistMoveName = null;
+            pendingStrategistMoveTargetGeneral = null;
+            endTurn();
         }
 
 
@@ -563,13 +799,16 @@
                 }
                 tempDistribution[genName] = playerCountry.armyDistribution[genName];
 
+                const maxTroops = generalHasStrategist(playerCountry, genName) ? 12.5 : 10;
+                const noteText = generalHasStrategist(playerCountry, genName) ? "（軍師配属: 最大12.5万人）" : "（最大10万人）";
+
                 // 美しく統一されたグリッド行を生成
                 const row = document.createElement('div');
                 row.className = "dist-row";
 
                 const label = document.createElement('span');
                 label.className = "dist-name";
-                label.textContent = genName;
+                label.textContent = `${genName} ${noteText}`;
 
                 const inputContainer = document.createElement('div');
                 inputContainer.className = "dist-input-container";
@@ -578,7 +817,7 @@
                 input.type = "number";
                 input.className = "dist-num-input";
                 input.min = "0";
-                input.max = "10";
+                input.max = maxTroops.toString();
                 input.step = "0.1";
                 input.value = tempDistribution[genName];
                 input.placeholder = "0";
@@ -587,7 +826,8 @@
                 input.oninput = function() {
                     let val = parseFloat(input.value);
                     if (isNaN(val) || val < 0) val = 0;
-                    if (val > 10) val = 10; // 10万制限
+                    const limit = parseFloat(input.max) || 10;
+                    if (val > limit) val = limit;
                     tempDistribution[genName] = Math.round(val * 10) / 10;
                     calculateAllocatedTotal();
                 };
@@ -615,8 +855,14 @@
         function calculateAllocatedTotal() {
             const playerCountry = countries[selectedCountryKey];
             let total = 0;
+            let overLimit = false;
+
             for (let gen in tempDistribution) {
                 total += tempDistribution[gen];
+                const maxTroops = generalHasStrategist(playerCountry, gen) ? 12.5 : 10;
+                if (tempDistribution[gen] > maxTroops) {
+                    overLimit = true;
+                }
             }
             total = Math.round(total * 10) / 10;
 
@@ -624,7 +870,7 @@
             allocatedSpan.textContent = total;
 
             const confirmBtn = document.getElementById('dist-confirm-btn');
-            if (total > playerCountry.troops) {
+            if (total > playerCountry.troops || overLimit) {
                 allocatedSpan.style.color = "#d9534f";
                 allocatedSpan.style.fontWeight = "bold";
                 confirmBtn.disabled = true;
@@ -889,16 +1135,17 @@
         function executeLaw(lawType) {
             const playerCountry = countries[selectedCountryKey];
             if (lawType === 'swordHunt') {
-                hasSwordHunt = true;
+                swordHuntYears = 2;
                 playerCountry.discontent += 15;
-                alert("「刀狩令」を施行しました！(不満度+15)");
+                alert("「刀狩令」を施行しました！(2年間、兵糧収穫増加 / 不満度+15)");
             } else if (lawType === 'landSurvey') {
-                landSurveyYears = 2;
-                alert("「検地」を施行しました！");
+                landSurveyYears = 3;
+                alert("「検地」を施行しました！(3年間、石高減少を阻止)");
             } else if (lawType === 'mobilization') {
+                mobilizationYears = 1;
                 playerCountry.troops += 20; 
                 playerCountry.discontent += 40; 
-                alert("「国民総動員令」を発令しました！(兵力+20万人 / 不満度+40)");
+                alert("「国民総動員令」を発令しました！(1年間、兵力増強 / 不満度+40)");
             }
             endTurn();
         }
@@ -1159,6 +1406,10 @@
                 runTaxChange();
             } else if (action === 'hireGeneral') {
                 runHireGeneral();
+            } else if (action === 'hireStrategist') {
+                runHireStrategist();
+            } else if (action === 'moveStrategist') {
+                runMoveStrategist();
             } else if (action === 'buyDiplomat') {
                 runBuyDiplomat();
             } else if (action === 'distribution') {
