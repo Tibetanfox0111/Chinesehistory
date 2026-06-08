@@ -1,0 +1,316 @@
+body {
+    background-color: #e2ebd5; 
+    color: #333333;
+    font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    margin: 0;
+    padding: 10px;
+}
+
+#game-container {
+    max-width: 960px; 
+    margin: 0 auto;
+    background-color: #c2d6b4; 
+    padding: 15px;
+    border: 2px solid #8fae77;
+    border-radius: 4px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+#select-screen h1, #select-screen h2 {
+    text-align: center;
+    color: #4a5f35;
+}
+#select-screen hr {
+    border: 0;
+    border-top: 1px solid #8fae77;
+}
+#country-list {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 15px 0;
+}
+.country-btn {
+    background-color: #faf6eb;
+    color: #333;
+    border: 1px solid #b5a67c;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+}
+.country-btn:hover { background-color: #f0e6cc; }
+.country-btn.active {
+    background-color: #f3dcb3;
+    border-color: #d4af37;
+    box-shadow: 0 0 5px rgba(212,175,55,0.5);
+}
+#start-action-area { text-align: center; margin-top: 10px; }
+#start-btn {
+    background-color: #e07a5f; 
+    color: white;
+    border: none;
+    padding: 8px 30px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+}
+#start-btn:disabled { background-color: #bbbbbb; cursor: not-allowed; }
+#china-map { max-width: 100%; max-height: 40vh; height: auto; display: block; margin: 15px auto; }
+
+.game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 20px;
+    font-weight: bold;
+    padding: 5px 10px;
+    margin-bottom: 10px;
+    color: #3d4f2d;
+}
+.header-title-box {
+    background-color: #f3dcb3;
+    padding: 4px 30px;
+    border: 1px solid #b5a67c;
+    border-radius: 4px;
+}
+.game-main-content {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+.panel-left {
+    width: 28%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.status-box {
+    background-color: #fdf5e2;
+    border: 1px solid #b5a67c;
+    padding: 12px;
+    border-radius: 4px;
+    height: 250px;
+}
+.status-box p {
+    margin: 5px 0;
+    font-size: 15px;
+    font-weight: bold;
+}
+.recruitment-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.recruitment-box button {
+    background-color: #e8e8e8;
+    border: 1px solid #aaaaaa;
+    padding: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 6px;
+    width: 100%;
+}
+.recruitment-box button:hover { background-color: #dbdbdb; }
+
+.panel-center {
+    width: 42%;
+    display: flex;
+    flex-direction: column;
+}
+.play-map-box {
+    background-color: #ffffff;
+    border: 1px solid #aaaaaa;
+    padding: 5px;
+    border-radius: 4px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 350px;
+}
+#play-china-map {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.panel-right {
+    width: 28%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.policy-title-box {
+    background-color: #f3dcb3;
+    text-align: center;
+    font-weight: bold;
+    padding: 4px 0;
+    border: 1px solid #b5a67c;
+    border-radius: 4px;
+    font-size: 18px;
+}
+.command-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.command-box button {
+    background-color: #fdf5e2;
+    border: 1px solid #b5a67c;
+    padding: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    text-align: left;
+    padding-left: 15px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+.command-box button:hover { background-color: #f3dcb3; }
+
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+.modal-content {
+    background-color: #faf6eb;
+    border: 3px solid #b5a67c;
+    border-radius: 8px;
+    width: 500px;
+    max-width: 90%;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.modal-content h2, .modal-content h3 {
+    margin-top: 0;
+    color: #4a5f35;
+    text-align: center;
+}
+.modal-content hr { border: 0; border-top: 1px solid #b5a67c; margin: 15px 0; }
+.sub-text { font-size: 13px; color: #666; text-align: center; margin-top: -5px; }
+
+.confirm-box-content {
+    width: 350px;
+    text-align: center;
+}
+.confirm-actions {
+    justify-content: center !important;
+    gap: 20px !important;
+}
+
+.selection-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+}
+.select-grid-btn {
+    background-color: #ffffff;
+    border: 1px solid #b5a67c;
+    padding: 12px 5px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    text-align: center;
+}
+.select-grid-btn:hover { background-color: #f3dcb3; }
+.select-grid-btn.active {
+    background-color: #e07a5f;
+    color: white;
+    border-color: #b0533a;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+.modal-btn {
+    padding: 8px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+}
+.confirm-btn { background-color: #4a5f35; color: white; border: none; }
+.confirm-btn:disabled { background-color: #bbbbbb; cursor: not-allowed; }
+.cancel-btn { background-color: #e8e8e8; border: 1px solid #aaa; color: #333; }
+
+.hidden { display: none !important; }
+
+/* === 軍の配分画面用 追加スタイル === */
+.dist-summary-box {
+    display: flex;
+    justify-content: space-around;
+    background-color: #f0e9d2;
+    border: 1px dashed #b5a67c;
+    padding: 8px;
+    border-radius: 4px;
+    margin: 12px 0;
+    font-size: 15px;
+    font-weight: bold;
+}
+.dist-header-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    padding: 4px 10px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #666666;
+    border-bottom: 2px solid #b5a67c;
+    margin-bottom: 5px;
+}
+#distribution-list-area {
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 3px;
+}
+.dist-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    align-items: center;
+    padding: 6px 10px;
+    margin-bottom: 5px;
+    background: #ffffff;
+    border: 1px solid #e3dec9;
+    border-radius: 4px;
+}
+.dist-name {
+    font-weight: bold;
+    font-size: 16px;
+    color: #333333;
+}
+.dist-input-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.dist-num-input {
+    width: 100px;
+    font-size: 16px;
+    text-align: right;
+    padding: 4px 8px;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    font-family: monospace; /* 数字の幅を揃える */
+}
+.dist-num-input:focus {
+    border-color: #4a5f35;
+    outline: none;
+    background-color: #fafdf7;
+}
+.dist-unit {
+    font-size: 14px;
+    color: #555555;
+    width: 40px;
+}

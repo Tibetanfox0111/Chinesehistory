@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>戦国七雄：中華統一への道</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="select-screen">
+            <h1>戦国七雄：中華統一への道</h1>
+            <hr>
+            <h2>操作する国を一つ選んでください</h2>
+            <div id="country-list"></div>
+            
+            <div id="start-action-area">
+                <button id="start-btn" disabled onclick="startGame()">ゲーム開始</button>
+            </div>
+
+            <div id="map-area">
+                <img src="China Text.png" alt="戦国七雄 地図" id="china-map">
+            </div>
+        </div>
+
+        <div id="main-screen" class="hidden">
+            <div class="game-header">
+                <div id="current-country-display">本国：秦(例)</div>
+                <div class="header-title-box">地図</div>
+                <div id="current-year-display">紀元前250年 春</div>
+            </div>
+
+            <div class="game-main-content">
+                <div class="panel-left">
+                    <div class="status-box">
+                        <p>人口：<span id="stat-population">〇〇</span>万人</p>
+                        <p>国費：<span id="stat-money">〇〇</span></p>
+                        <p>兵力：<span id="stat-troops">〇〇</span>万人</p>
+                        <p>不満：<span id="stat-discontent">〇〇</span></p>
+                        <p>兵糧：<span id="stat-food">〇〇</span></p>
+                        <p style="margin-bottom: 2px;">石高：<span id="stat-rice">〇〇</span> / <span id="stat-max-rice">〇〇</span></p>
+                        <p style="color: #4a5f35; margin-top: 2px;">使者：<span id="stat-diplomats">0</span>人</p>
+                        <div id="law-status-indicator" style="font-size:12px; color:#666; margin-top:5px;"></div>
+                    </div>
+                    <div class="recruitment-box">
+                        <button onclick="openSpyModal()">間諜雇用 (国費-80)</button>
+                        <button onclick="openGeneralHireModal()">将軍雇用 (国費-150)</button>
+                        <button onclick="confirmBuyDiplomat()">使者雇用 (国費-50)</button>
+                        <button onclick="alert('軍師雇用（未実装）')">軍師雇用</button>
+                    </div>
+                </div>
+
+                <div class="panel-center">
+                    <div class="play-map-box">
+                        <img src="China Map.png" alt="China Map" id="play-china-map">
+                    </div>
+                </div>
+
+                <div class="panel-right">
+                    <div class="policy-title-box">政策</div>
+                    <div class="command-box">
+                        <button onclick="openInvasionModal()">軍事侵攻</button>
+                        <button onclick="openConfirmModal('farming')">開墾</button>
+                        <button onclick="openConfirmModal('training')">訓練</button>
+                        <button onclick="openLawModal()">法整備</button>
+                        <button onclick="openDiplomacyModal()">外交交渉</button>
+                        <button onclick="openGreatWallModal()">長城建設</button>
+                        <button onclick="openDistributionModal()" style="background-color: #faf0da; border-color: #d4af37;">軍の配分</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="invasion-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 id="modal-step-title">どの国へ侵攻しますか？</h2>
+            <hr>
+            <div id="target-country-select-area">
+                <div id="neighbor-list" class="selection-grid"></div>
+            </div>
+            <div id="general-select-area" class="hidden">
+                <h3>総大将と副将を選択してください</h3>
+                <p class="sub-text">※2人選択してください</p>
+                <div id="modal-general-list" class="selection-grid"></div>
+            </div>
+            <hr>
+            <div class="modal-actions">
+                <button id="modal-next-btn" class="modal-btn confirm-btn" disabled onclick="goToGeneralSelect()">次へ</button>
+                <button id="modal-launch-btn" class="modal-btn confirm-btn hidden" disabled onclick="confirmInvasionLaunch()">出陣！</button>
+                <button class="modal-btn cancel-btn" onclick="closeInvasionModal()">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="army-distribution-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="width: 460px;">
+            <h2>兵士の分布を変更してください</h2>
+            <p class="sub-text">※将軍1人につき最大10万人まで、千人単位(0.1)で入力可能</p>
+            
+            <div class="dist-summary-box">
+                <div>自国の総兵力: <span id="dist-total-troops" style="color: #4a5f35;">0</span> 万人</div>
+                <div>現在の配分計: <span id="dist-allocated-troops">0</span> 万人</div>
+            </div>
+
+            <hr style="margin-bottom: 10px;">
+            
+            <div class="dist-header-row">
+                <div>将軍名</div>
+                <div style="text-align: center;">配分兵力</div>
+            </div>
+
+            <div id="distribution-list-area">
+                </div>
+            
+            <hr style="margin-top: 15px;">
+            <div class="modal-actions">
+                <button id="dist-confirm-btn" class="modal-btn confirm-btn" onclick="confirmDistribution()">配分決定</button>
+                <button class="modal-btn cancel-btn" onclick="closeDistributionModal()">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="modal-overlay hidden">
+        <div class="modal-content confirm-box-content">
+            <h2 id="confirm-modal-message">〇〇をしますか？</h2>
+            <hr>
+            <div class="modal-actions confirm-actions">
+                <button class="modal-btn confirm-btn" onclick="executeConfirmedAction()">はい</button>
+                <button class="modal-btn cancel-btn" onclick="closeConfirmModal()">いいえ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="law-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 id="law-modal-title">何を変更しますか？</h2>
+            <hr>
+            <div id="law-main-menu" class="selection-grid">
+                <button class="select-grid-btn" onclick="showTaxSubMenu()">税率変更</button>
+                <button class="select-grid-btn" onclick="confirmLawAction('swordHunt')">刀狩</button>
+                <button class="select-grid-btn" onclick="confirmLawAction('landSurvey')">検地</button>
+                <button class="select-grid-btn" onclick="confirmLawAction('mobilization')">国民総動員令</button>
+            </div>
+            <div id="law-tax-menu" class="hidden" style="text-align:center; padding:15px 0;">
+                <h3>税率を上下させられます</h3>
+                <div style="font-size: 24px; font-weight: bold; margin: 15px 0;">
+                    現在の税率: <span id="tax-rate-display">10</span>%
+                </div>
+                <div style="display:flex; justify-content:center; gap:15px; margin-bottom:20px;">
+                    <button class="modal-btn confirm-btn" onclick="adjustTax(5)">+5%</button>
+                    <button class="modal-btn confirm-btn" onclick="adjustTax(-5)">-5%</button>
+                </div>
+                <button class="modal-btn confirm-btn" onclick="confirmTaxChange()">これで決定して施行する</button>
+            </div>
+            <hr>
+            <div class="modal-actions">
+                <button id="law-back-btn" class="modal-btn cancel-btn hidden" onclick="backToLawMain()">戻る</button>
+                <button class="modal-btn cancel-btn" onclick="closeLawModal()">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="diplomacy-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 id="diplo-modal-title">外交交渉：相手国選択</h2>
+            <hr>
+            <div id="diplo-target-area">
+                <div id="diplo-country-list" class="selection-grid"></div>
+            </div>
+            <div id="diplo-type-area" class="hidden">
+                <div class="selection-grid">
+                    <button class="select-grid-btn" onclick="selectDiploType('treaty')">不可侵条約</button>
+                    <button class="select-grid-btn" onclick="selectDiploType('alliance')">合従</button>
+                    <button class="select-grid-btn" onclick="selectDiploType('giveLand')">譲渡</button>
+                    <button class="select-grid-btn" onclick="selectDiploType('returnLand')">返還</button>
+                </div>
+            </div>
+            <div id="diplo-gift-type-area" class="hidden" style="text-align: center;">
+                <h3>何を持っていきますか？</h3>
+                <div style="display:flex; justify-content:center; gap:20px; margin: 20px 0;">
+                    <button id="gift-money-btn" class="select-grid-btn" style="width:120px;" onclick="selectGiftType('money')">国費</button>
+                    <button id="gift-food-btn" class="select-grid-btn" style="width:120px;" onclick="selectGiftType('food')">兵糧</button>
+                </div>
+            </div>
+            <div id="diplo-gift-amount-area" class="hidden" style="text-align: center;">
+                <h3>いくら持っていきますか？</h3>
+                <p class="sub-text">(所持上限まで入力できます)</p>
+                <div style="margin: 20px 0;">
+                    <input type="number" id="diplo-amount-input" min="1" value="50" style="font-size:20px; width:150px; text-align:center; padding:5px;">
+                    <span id="diplo-gift-unit" style="font-size:18px; margin-left:5px;"></span>
+                </div>
+                <button class="modal-btn confirm-btn" onclick="confirmDiplomacyProposal()">提案を伝える</button>
+            </div>
+            <hr>
+            <div class="modal-actions">
+                <button id="diplo-back-btn" class="modal-btn cancel-btn hidden" onclick="backDiploStep()">戻る</button>
+                <button class="modal-btn cancel-btn" onclick="closeDiplomacyModal()">打ち切る</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="spy-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 id="spy-modal-title">間諜雇用</h2>
+            <hr>
+            <div id="spy-hire-area" style="text-align: center; padding: 15px 0;">
+                <p style="font-size: 18px; font-weight: bold;">国費 80 を投じて間諜を雇用しますか？</p>
+                <div style="display:flex; justify-content:center; gap:20px; margin-top:20px;">
+                    <button class="modal-btn confirm-btn" onclick="hireSpySuccess()">はい</button>
+                    <button class="modal-btn cancel-btn" onclick="closeSpyModal()">いいえ</button>
+                </div>
+            </div>
+            <div id="spy-action-area" class="hidden">
+                <div class="selection-grid">
+                    <button class="select-grid-btn" onclick="selectSpyAction('spyInfo')">諜報</button>
+                    <button class="select-grid-btn" onclick="selectSpyAction('arson')">放火</button>
+                    <button class="select-grid-btn" onclick="selectSpyAction('flood')">堤防破壊</button>
+                    <button class="select-grid-btn" onclick="selectSpyAction('assassinate')">将軍暗殺</button>
+                </div>
+            </div>
+            <div id="spy-target-area" class="hidden">
+                <div id="spy-country-list" class="selection-grid"></div>
+            </div>
+            <div id="spy-general-area" class="hidden">
+                <div id="spy-general-list" class="selection-grid"></div>
+            </div>
+            <hr id="spy-modal-footer-hr" class="hidden">
+            <div class="modal-actions">
+                <button id="spy-cancel-btn" class="modal-btn cancel-btn hidden" onclick="closeSpyModal()">工作を中止する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="general-hire-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2>招へい可能な将軍一覧</h2>
+            <p class="sub-text">国費 150 を支払い、新たな将軍を1名雇用できます</p>
+            <hr>
+            <div id="hire-general-list" class="selection-grid"></div>
+            <hr>
+            <div class="modal-actions">
+                <button class="modal-btn cancel-btn" onclick="closeGeneralHireModal()">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="data.js"></script>
+    <script src="cp.js"></script>
+    
+    <script>
+        let selectedCountryKey = null;
+        
+        let currentYear = 250; 
+        const seasons = ["春", "夏", "秋", "冬"];
+        let seasonIndex = 0; 
+
+        let taxRate = 10;          
+        let hasSwordHunt = false;  
+        let landSurveyYears = 0;   
+        let diplomatCount = 0; 
+        let hasGreatWall = false; 
+
+        let invasionTargetKey = null;
+        let selectedGenerals = [];
+        let pendingActionType = null;
+
+        // 外交一時データ
+        let diploStep = 1; 
+        let diploTargetKey = null;
+        let diploType = null;
+        let diploGiftType = null;
+        let diploFinalAmount = 0;
+
+        // 間諜一時データ
+        let spyStep = 1; 
+        let spyActionType = null; 
+        let spyTargetKey = null;
+        let spyTargetGeneralName = null;
+
+        // 将軍雇用一時データ
+        let pendingGeneralName = null;
+
+        // 軍の配分一時データ
+        let tempDistribution = {};
+
+        window.onload = function() {
+            const countryListDiv = document.getElementById('country-list');
+            for (let key in countries) {
+                const country = countries[key];
+                const button = document.createElement('button');
+                button.className = `country-btn`;
+                button.id = `btn-${key}`;
+                button.textContent = country.name; 
+                button.onclick = function() { selectCountry(key); };
+                countryListDiv.appendChild(button);
+            }
+        };
+
+        function selectCountry(countryKey) {
+            const buttons = document.querySelectorAll('.country-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${countryKey}`).classList.add('active');
+            selectedCountryKey = countryKey;
+            document.getElementById('start-btn').disabled = false;
+        }
+
+        function startGame() {
+            if (!selectedCountryKey) return;
+            
+            document.getElementById('select-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.remove('hidden');
+            
+            const playerCountry = countries[selectedCountryKey];
+            document.getElementById('current-country-display').textContent = `本国：${playerCountry.name}`;
+            
+            playerCountry.generals.forEach(genName => {
+                if (playerCountry.armyDistribution[genName] === undefined) {
+                    playerCountry.armyDistribution[genName] = 0;
+                }
+            });
+
+            updateYearDisplay();
+            updateStatusDisplay();
+
+            if (typeof initComputerPlayers === 'function') {
+                initComputerPlayers(selectedCountryKey);
+            }
+        }
+
+        function updateYearDisplay() {
+            document.getElementById('current-year-display').textContent = `紀元前${currentYear}年 ${seasons[seasonIndex]}`;
+        }
+
+        function updateStatusDisplay() {
+            const playerCountry = countries[selectedCountryKey];
+            document.getElementById('stat-population').textContent = playerCountry.population;
+            document.getElementById('stat-money').textContent = playerCountry.money;
+            document.getElementById('stat-troops').textContent = playerCountry.troops;
+            document.getElementById('stat-discontent').textContent = playerCountry.discontent;
+            document.getElementById('stat-food').textContent = playerCountry.food;
+            document.getElementById('stat-rice').textContent = playerCountry.rice;
+            document.getElementById('stat-max-rice').textContent = playerCountry.maxRice;
+            document.getElementById('stat-diplomats').textContent = diplomatCount;
+
+            let statusText = `税率: ${taxRate}%`;
+            if (hasSwordHunt) statusText += " | 刀狩施行中";
+            if (landSurveyYears > 0) statusText += ` | 検地効果(残${landSurveyYears}年)`;
+            if (hasGreatWall) statusText += " | 萬里の長城完成";
+            document.getElementById('law-status-indicator').textContent = statusText;
+        }
+
+        function confirmBuyDiplomat() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 50) {
+                alert("国費が足りないため、使者を雇えません！(必要国費: 50)");
+                return;
+            }
+            openConfirmModal('buyDiplomat');
+        }
+
+        function runBuyDiplomat() {
+            const playerCountry = countries[selectedCountryKey];
+            playerCountry.money -= 50;
+            diplomatCount++;
+            alert("国費50を投じて使者を1人雇用しました！");
+            endTurn(); 
+        }
+
+        function endTurn() {
+            const playerCountry = countries[selectedCountryKey];
+
+            if (seasons[seasonIndex] === "秋") {
+                let harvestAmount = playerCountry.rice * 5; 
+                if (hasSwordHunt) harvestAmount = Math.floor(harvestAmount * 1.3); 
+                playerCountry.food += harvestAmount;
+                
+                let taxIncome = Math.floor(playerCountry.population * (taxRate / 10));
+                playerCountry.money += taxIncome;
+                alert(`【秋の収穫】\n石高と税率に基づき、兵糧が ${harvestAmount}、国費が ${taxIncome} 増加しました！`);
+            }
+
+            seasonIndex++;
+            if (seasonIndex >= 4) {
+                seasonIndex = 0;
+                currentYear--; 
+                if (landSurveyYears > 0) landSurveyYears--;
+            }
+
+            updateYearDisplay();
+            if (typeof computerTurn === 'function') computerTurn();
+            updateStatusDisplay();
+        }
+
+        /* --- 画面内確認モーダルの制御ロジック --- */
+        function openConfirmModal(actionType) {
+            pendingActionType = actionType;
+            const msgElement = document.getElementById('confirm-modal-message');
+
+            if (actionType === 'farming') {
+                msgElement.textContent = "開墾を施しますか？";
+            } else if (actionType === 'training') {
+                msgElement.textContent = "兵士を訓練をしますか？";
+            } else if (actionType === 'invasion') {
+                const targetName = countries[invasionTargetKey].name;
+                msgElement.textContent = `${targetName}国へ軍事侵攻を行いますか？`;
+            } else if (actionType === 'law_swordHunt') {
+                msgElement.textContent = "「刀狩」を施行しますか？\n(兵糧収穫増加 / 不満度+15)";
+            } else if (actionType === 'law_landSurvey') {
+                msgElement.textContent = "「検地」を施行しますか？\n(2年間、石高減少を阻止)";
+            } else if (actionType === 'law_mobilization') {
+                msgElement.textContent = "「国民総動員令」を発令しますか？\n(不満度+40 / 兵力+20万)";
+            } else if (actionType === 'law_taxChange') {
+                msgElement.textContent = `税率を ${tempTaxRate}% に変更しますか？`;
+            } else if (actionType === 'greatWall') {
+                msgElement.textContent = "北方への備えとして「長城建設」を行いますか？\n(国費-100 / 不満度-10)";
+            } else if (actionType === 'diplomacyProposal') {
+                const targetName = countries[diploTargetKey].name;
+                msgElement.textContent = `${targetName}国へ外交の使者を送りますか？`;
+            } else if (actionType === 'spy_spyInfo') {
+                msgElement.textContent = `${countries[spyTargetKey].name}国へ「諜報」を仕掛けますか？`;
+            } else if (actionType === 'spy_arson') {
+                msgElement.textContent = `${countries[spyTargetKey].name}国へ「放火」を仕掛けますか？`;
+            } else if (actionType === 'spy_flood') {
+                msgElement.textContent = `${countries[spyTargetKey].name}国へ「堤防破壊」を仕掛けますか？`;
+            } else if (actionType === 'spy_assassinate') {
+                msgElement.textContent = `${countries[spyTargetKey].name}国の「${spyTargetGeneralName}」へ将軍暗殺を仕掛けますか？`;
+            } else if (actionType === 'hireGeneral') {
+                msgElement.textContent = `将軍「${pendingGeneralName}」を雇用しますか？\n(国費-150)`;
+            } else if (actionType === 'buyDiplomat') {
+                msgElement.textContent = "使者を雇用しますか？\n(国費-50)";
+            } else if (actionType === 'distribution') {
+                msgElement.textContent = "軍の配分を変更しますか？";
+            }
+
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingActionType = null;
+        }
+
+        function runFarming() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.rice < playerCountry.maxRice) {
+                playerCountry.rice = Math.min(playerCountry.rice + 10, playerCountry.maxRice);
+                alert(`国土を開墾しました。石高が向上しました！（現在の石高: ${playerCountry.rice}/${playerCountry.maxRice}）`);
+            } else {
+                alert("これ以上開墾できる土地がありません！");
+            }
+            endTurn();
+        }
+
+        function runTraining() {
+            const playerCountry = countries[selectedCountryKey];
+            playerCountry.troops += 5;
+            alert(`猛訓練により、我が軍の精強さが増しました！（兵力+5万人）`);
+            endTurn();
+        }
+
+        /* --- 長城建設の制御ロジック --- */
+        function openGreatWallModal() {
+            if (hasGreatWall) {
+                alert("長城は既に建設されています！");
+                return;
+            }
+            if (checkGreatWallEligibility()) {
+                openConfirmModal('greatWall');
+            } else {
+                alert("長城建設は「秦・趙・燕」のいずれかの領土を有している国しか実行できません！");
+            }
+        }
+
+        function checkGreatWallEligibility() {
+            if (selectedCountryKey === 'qin' || selectedCountryKey === 'zhao' || selectedCountryKey === 'yan') {
+                return true;
+            }
+            return false;
+        }
+
+        function runBuildWall() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 100) {
+                alert("国費が足りないため、長城を建設できません！");
+                return;
+            }
+            playerCountry.money -= 100;
+            playerCountry.discontent = Math.max(0, playerCountry.discontent - 10);
+            hasGreatWall = true;
+            alert("【長城建設完了】\n北方の防衛線「万里の長城」を築き上げました！(国費-100 / 不満度-10)");
+            endTurn();
+        }
+
+
+        /* --- 将軍雇用の制御ロジック --- */
+        function openGeneralHireModal() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 150) {
+                alert("国費が足りないため、将軍を雇えません！(必要国費: 150)");
+                return;
+            }
+
+            const listDiv = document.getElementById('hire-general-list');
+            listDiv.innerHTML = "";
+
+            if (!playerCountry.availableGenerals || playerCountry.availableGenerals.length === 0) {
+                listDiv.innerHTML = "<p style='grid-column: span 2; text-align:center;'>我が国で新しく雇用できる固有の将軍はもう残っていません。</p>";
+                document.getElementById('general-hire-modal').classList.remove('hidden');
+                return;
+            }
+
+            playerCountry.availableGenerals.forEach(genName => {
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = genName;
+                btn.onclick = function() {
+                    pendingGeneralName = genName;
+                    closeGeneralHireModal();
+                    openConfirmModal('hireGeneral'); 
+                };
+                listDiv.appendChild(btn);
+            });
+
+            document.getElementById('general-hire-modal').classList.remove('hidden');
+        }
+
+        function closeGeneralHireModal() {
+            document.getElementById('general-hire-modal').classList.add('hidden');
+        }
+
+        function runHireGeneral() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 150) {
+                alert("国費がありません！");
+                return;
+            }
+            playerCountry.money -= 150;
+            playerCountry.availableGenerals = playerCountry.availableGenerals.filter(g => g !== pendingGeneralName);
+            playerCountry.generals.push(pendingGeneralName);
+            playerCountry.armyDistribution[pendingGeneralName] = 0;
+
+            alert(`【将軍雇用】\n国費 150 を支払い、名高き将「${pendingGeneralName}」を我が軍に迎え入れました！`);
+            endTurn(); 
+        }
+
+
+        /* --- 軍の配分制御ロジック --- */
+        function openDistributionModal() {
+            const playerCountry = countries[selectedCountryKey];
+            const listArea = document.getElementById('distribution-list-area');
+            listArea.innerHTML = "";
+
+            document.getElementById('dist-total-troops').textContent = playerCountry.troops;
+            
+            tempDistribution = {};
+            
+            playerCountry.generals.forEach(genName => {
+                if (playerCountry.armyDistribution[genName] === undefined) {
+                    playerCountry.armyDistribution[genName] = 0;
+                }
+                tempDistribution[genName] = playerCountry.armyDistribution[genName];
+
+                // 美しく統一されたグリッド行を生成
+                const row = document.createElement('div');
+                row.className = "dist-row";
+
+                const label = document.createElement('span');
+                label.className = "dist-name";
+                label.textContent = genName;
+
+                const inputContainer = document.createElement('div');
+                inputContainer.className = "dist-input-container";
+
+                const input = document.createElement('input');
+                input.type = "number";
+                input.className = "dist-num-input";
+                input.min = "0";
+                input.max = "10";
+                input.step = "0.1";
+                input.value = tempDistribution[genName];
+                input.placeholder = "0";
+
+                // キーボード直接入力時のイベント
+                input.oninput = function() {
+                    let val = parseFloat(input.value);
+                    if (isNaN(val) || val < 0) val = 0;
+                    if (val > 10) val = 10; // 10万制限
+                    tempDistribution[genName] = Math.round(val * 10) / 10;
+                    calculateAllocatedTotal();
+                };
+
+                // 入力欄からフォーカスが外れた時に値を綺麗に整形
+                input.onblur = function() {
+                    input.value = tempDistribution[genName];
+                };
+
+                const unit = document.createElement('span');
+                unit.className = "dist-unit";
+                unit.textContent = "万人";
+
+                inputContainer.appendChild(input);
+                inputContainer.appendChild(unit);
+                row.appendChild(label);
+                row.appendChild(inputContainer);
+                listArea.appendChild(row);
+            });
+
+            calculateAllocatedTotal();
+            document.getElementById('army-distribution-modal').classList.remove('hidden');
+        }
+
+        function calculateAllocatedTotal() {
+            const playerCountry = countries[selectedCountryKey];
+            let total = 0;
+            for (let gen in tempDistribution) {
+                total += tempDistribution[gen];
+            }
+            total = Math.round(total * 10) / 10;
+
+            const allocatedSpan = document.getElementById('dist-allocated-troops');
+            allocatedSpan.textContent = total;
+
+            const confirmBtn = document.getElementById('dist-confirm-btn');
+            if (total > playerCountry.troops) {
+                allocatedSpan.style.color = "#d9534f";
+                allocatedSpan.style.fontWeight = "bold";
+                confirmBtn.disabled = true;
+                confirmBtn.style.opacity = "0.5";
+            } else {
+                allocatedSpan.style.color = "#333333";
+                allocatedSpan.style.fontWeight = "bold";
+                confirmBtn.disabled = false;
+                confirmBtn.style.opacity = "1";
+            }
+        }
+
+        function closeDistributionModal() {
+            document.getElementById('army-distribution-modal').classList.add('hidden');
+        }
+
+        function confirmDistribution() {
+            closeDistributionModal();
+            openConfirmModal('distribution');
+        }
+
+        function runDistribution() {
+            const playerCountry = countries[selectedCountryKey];
+            let reportMsg = "【軍の配分を完了しました】\n";
+            
+            for (let gen in tempDistribution) {
+                playerCountry.armyDistribution[gen] = tempDistribution[gen];
+                
+                let troopText = "";
+                if (tempDistribution[gen] === 10) {
+                    troopText = "十万";
+                } else if (tempDistribution[gen] === 0) {
+                    troopText = "〇";
+                } else {
+                    let man = Math.floor(tempDistribution[gen]);
+                    let sen = Math.round((tempDistribution[gen] - man) * 10);
+                    troopText = (man > 0 ? man + "万" : "") + (sen > 0 ? sen + "千" : "");
+                }
+                reportMsg += `・${gen} ： ${troopText}\n`;
+            }
+
+            alert(reportMsg);
+            endTurn(); 
+        }
+
+
+        /* --- 間諜雇用の制御ロジック --- */
+        function openSpyModal() {
+            const playerCountry = countries[selectedCountryKey];
+            if (playerCountry.money < 80) {
+                alert("国費が足りないため、間諜を雇えません！(必要国費: 80)");
+                return;
+            }
+            spyStep = 1;
+            spyActionType = null;
+            spyTargetKey = null;
+            spyTargetGeneralName = null;
+
+            switchSpyUI();
+            document.getElementById('spy-modal').classList.remove('hidden');
+        }
+
+        function closeSpyModal() {
+            document.getElementById('spy-modal').classList.add('hidden');
+        }
+
+        function hireSpySuccess() {
+            const playerCountry = countries[selectedCountryKey];
+            playerCountry.money -= 80;
+            updateStatusDisplay();
+
+            spyStep = 2; 
+            switchSpyUI();
+        }
+
+        function selectSpyAction(action) {
+            spyActionType = action;
+            spyStep = 3; 
+            renderSpyCountries();
+            switchSpyUI();
+        }
+
+        function renderSpyCountries() {
+            const listDiv = document.getElementById('spy-country-list');
+            listDiv.innerHTML = "";
+            for (let key in countries) {
+                if (key === selectedCountryKey) continue; 
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = countries[key].name;
+                btn.onclick = function() {
+                    spyTargetKey = key;
+                    if (spyActionType === 'assassinate') {
+                        spyStep = 4; 
+                        renderSpyGenerals();
+                        switchSpyUI();
+                    } else {
+                        closeSpyModal();
+                        openConfirmModal('spy_' + spyActionType); 
+                    }
+                };
+                listDiv.appendChild(btn);
+            }
+        }
+
+        function renderSpyGenerals() {
+            const listDiv = document.getElementById('spy-general-list');
+            listDiv.innerHTML = "";
+            const targetCountry = countries[spyTargetKey];
+
+            if (!targetCountry.generals || targetCountry.generals.length === 0) {
+                listDiv.innerHTML = "<p style='grid-column: span 2; text-align:center;'>暗殺可能な将軍が残っていません。</p>";
+                return;
+            }
+
+            targetCountry.generals.forEach(genName => {
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = genName;
+                btn.onclick = function() {
+                    spyTargetGeneralName = genName;
+                    closeSpyModal();
+                    openConfirmModal('spy_assassinate'); 
+                };
+                listDiv.appendChild(btn);
+            });
+        }
+
+        function switchSpyUI() {
+            const title = document.getElementById('spy-modal-title');
+            const step1 = document.getElementById('spy-hire-area');
+            const step2 = document.getElementById('spy-action-area');
+            const step3 = document.getElementById('spy-target-area');
+            const step4 = document.getElementById('spy-general-area');
+            const cancelBtn = document.getElementById('spy-cancel-btn');
+            const footerHr = document.getElementById('spy-modal-footer-hr');
+
+            step1.classList.add('hidden');
+            step2.classList.add('hidden');
+            step3.classList.add('hidden');
+            step4.classList.add('hidden');
+            cancelBtn.classList.add('hidden');
+            footerHr.classList.add('hidden');
+
+            if (spyStep === 1) {
+                title.textContent = "間諜雇用手続き";
+                step1.classList.remove('hidden');
+            } else {
+                cancelBtn.classList.remove('hidden');
+                footerHr.classList.remove('hidden');
+
+                if (spyStep === 2) {
+                    title.textContent = "何をさせますか？ (工作指示)";
+                    step2.classList.remove('hidden');
+                } else if (spyStep === 3) {
+                    const actionNames = { spyInfo: "諜報", arson: "放火", flood: "堤防破壊", assassinate: "将軍暗殺" };
+                    title.textContent = `【${actionNames[spyActionType]}】どの国に行かせますか？`;
+                    step3.classList.remove('hidden');
+                } else if (spyStep === 4) {
+                    title.textContent = `${countries[spyTargetKey].name}のどの将軍を狙いますか？`;
+                    step4.classList.remove('hidden');
+                }
+            }
+        }
+
+        function runSpyWork() {
+            const targetCountry = countries[spyTargetKey];
+
+            if (spyActionType === 'spyInfo') {
+                alert(`【間諜報告：${targetCountry.name}国の諜報結果】\n-----------------------\n人口：${targetCountry.population}万人\n国費：${targetCountry.money}\n兵力：${targetCountry.troops}万人\n不満：${targetCountry.discontent}\n兵糧：${targetCountry.food}\n石高：${targetCountry.rice}/${targetCountry.maxRice}`);
+            } 
+            else if (spyActionType === 'arson') {
+                targetCountry.money = Math.max(0, targetCountry.money - 30);
+                targetCountry.population = Math.max(0, targetCountry.population - 10);
+                targetCountry.food = Math.max(0, targetCountry.food - 30);
+                alert(`【放火大成功！】\n放たれた間諜が ${targetCountry.name} の都に火を放ちました！\n${targetCountry.name}は国費-30、人口-10万人、兵糧-30の被害を受けました。`);
+            } 
+            else if (spyActionType === 'flood') {
+                targetCountry.food = Math.max(0, targetCountry.food - 70);
+                targetCountry.rice = Math.max(0, targetCountry.rice - 40);
+                alert(`【堤防破壊大成功！】\n間諜が ${targetCountry.name} の大河の堤防を決壊させました！\n濁流が押し寄せ、${targetCountry.name}は兵糧-70、石高-40の甚大な減退被害を出しました。`);
+            }
+
+            endTurn(); 
+        }
+
+        function runAssassination() {
+            const targetCountry = countries[spyTargetKey];
+            const dice = Math.random();
+            if (dice < 0.2) {
+                targetCountry.generals = targetCountry.generals.filter(g => g !== spyTargetGeneralName);
+                alert(`【暗殺成功！！】\n我が闇の刺客が、見事に ${targetCountry.name} の名将「${spyTargetGeneralName}」の首を討ち取りました！`);
+            } else {
+                alert(`【暗殺失敗…】\n${targetCountry.name}の護衛は硬く、「${spyTargetGeneralName}」の暗殺に失敗。間諜は捕縛・処刑されました。`);
+            }
+
+            endTurn(); 
+        }
+
+
+        /* --- 法整備モーダルの制御ロジック --- */
+        function openLawModal() {
+            showActualLawMenu();
+        }
+
+        function showActualLawMenu() {
+            document.getElementById('law-modal-title').textContent = "何を変更しますか？";
+            document.getElementById('law-main-menu').classList.remove('hidden');
+            document.getElementById('law-tax-menu').classList.add('hidden');
+            document.getElementById('law-back-btn').classList.add('hidden');
+            document.getElementById('law-modal').classList.remove('hidden');
+        }
+
+        function closeLawModal() {
+            document.getElementById('law-modal').classList.add('hidden');
+        }
+
+        let tempTaxRate = 10;
+        function showTaxSubMenu() {
+            tempTaxRate = taxRate; 
+            document.getElementById('tax-rate-display').textContent = tempTaxRate;
+            document.getElementById('law-modal-title').textContent = "税率の改定";
+            document.getElementById('law-main-menu').classList.add('hidden');
+            document.getElementById('law-tax-menu').classList.remove('hidden');
+            document.getElementById('law-back-btn').classList.remove('hidden');
+        }
+
+        function adjustTax(amount) {
+            tempTaxRate += amount;
+            if (tempTaxRate < 0) tempTaxRate = 0;
+            if (tempTaxRate > 100) tempTaxRate = 100;
+            document.getElementById('tax-rate-display').textContent = tempTaxRate;
+        }
+
+        function confirmTaxChange() {
+            closeLawModal();
+            openConfirmModal('law_taxChange'); 
+        }
+
+        function runTaxChange() {
+            const playerCountry = countries[selectedCountryKey];
+            const diff = tempTaxRate - taxRate;
+            taxRate = tempTaxRate;
+
+            if (diff > 0) {
+                playerCountry.discontent += diff;
+                alert(`税率を ${taxRate}% に引き上げました。(不満度+${diff})`);
+            } else if (diff < 0) {
+                playerCountry.discontent = Math.max(0, playerCountry.discontent + diff);
+                alert(`税率を ${taxRate}% に引き下げました。(不満度${diff})`);
+            } else {
+                alert(`税率は ${taxRate}% のまま据え置かれました。`);
+            }
+            endTurn();
+        }
+
+        function confirmLawAction(lawType) {
+            closeLawModal();
+            openConfirmModal('law_' + lawType);
+        }
+
+        function executeLaw(lawType) {
+            const playerCountry = countries[selectedCountryKey];
+            if (lawType === 'swordHunt') {
+                hasSwordHunt = true;
+                playerCountry.discontent += 15;
+                alert("「刀狩令」を施行しました！(不満度+15)");
+            } else if (lawType === 'landSurvey') {
+                landSurveyYears = 2;
+                alert("「検地」を施行しました！");
+            } else if (lawType === 'mobilization') {
+                playerCountry.troops += 20; 
+                playerCountry.discontent += 40; 
+                alert("「国民総動員令」を発令しました！(兵力+20万人 / 不満度+40)");
+            }
+            endTurn();
+        }
+
+        /* --- 外交交渉モーダルの制御ロジック --- */
+        function openDiplomacyModal() {
+            if (diplomatCount <= 0) {
+                alert("使者が1人もいません！");
+                return;
+            }
+            diploStep = 1;
+            diploTargetKey = null;
+            diploType = null;
+            diploGiftType = null;
+            diploFinalAmount = 0;
+            
+            renderDiploCountries();
+            switchDiploUI();
+            document.getElementById('diplomacy-modal').classList.remove('hidden');
+        }
+
+        function closeDiplomacyModal() {
+            document.getElementById('diplomacy-modal').classList.add('hidden');
+        }
+
+        function renderDiploCountries() {
+            const listDiv = document.getElementById('diplo-country-list');
+            listDiv.innerHTML = "";
+            for (let key in countries) {
+                if (key === selectedCountryKey) continue; 
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = countries[key].name;
+                btn.onclick = function() {
+                    diploTargetKey = key;
+                    diploStep = 2;
+                    switchDiploUI();
+                };
+                listDiv.appendChild(btn);
+            }
+        }
+
+        function selectDiploType(type) {
+            diploType = type;
+            diploStep = 3;
+            switchDiploUI();
+        }
+
+        function selectGiftType(gift) {
+            diploGiftType = gift;
+            diploStep = 4;
+            
+            const playerCountry = countries[selectedCountryKey];
+            const maxVal = gift === 'money' ? playerCountry.money : playerCountry.food;
+            const input = document.getElementById('diplo-amount-input');
+            input.max = maxVal;
+            input.value = Math.min(50, maxVal);
+            document.getElementById('diplo-gift-unit').textContent = gift === 'money' ? '国費' : '兵糧';
+
+            switchDiploUI();
+        }
+
+        function switchDiploUI() {
+            const title = document.getElementById('diplo-modal-title');
+            const step1 = document.getElementById('diplo-target-area');
+            const step2 = document.getElementById('diplo-type-area');
+            const step3 = document.getElementById('diplo-gift-type-area');
+            const step4 = document.getElementById('diplo-gift-amount-area');
+            const backBtn = document.getElementById('diplo-back-btn');
+
+            step1.classList.add('hidden');
+            step2.classList.add('hidden');
+            step3.classList.add('hidden');
+            step4.classList.add('hidden');
+            backBtn.classList.remove('hidden');
+
+            if (diploStep === 1) {
+                title.textContent = "外交交渉：どの国へ使者を送りますか？";
+                step1.classList.remove('hidden');
+                backBtn.classList.add('hidden');
+            } else if (diploStep === 2) {
+                title.textContent = `${countries[diploTargetKey].name}国と、何を交渉しますか？`;
+                step2.classList.remove('hidden');
+            } else if (diploStep === 3) {
+                title.textContent = "何を持っていきますか？";
+                step3.classList.remove('hidden');
+            } else if (diploStep === 4) {
+                title.textContent = "いくら持っていきますか？";
+                step4.classList.remove('hidden');
+            }
+        }
+
+        function backDiploStep() {
+            if (diploStep > 1) {
+                diploStep--;
+                switchDiploUI();
+            }
+        }
+
+        function confirmDiplomacyProposal() {
+            const playerCountry = countries[selectedCountryKey];
+            const amount = parseInt(document.getElementById('diplo-amount-input').value);
+
+            if (isNaN(amount) || amount <= 0) {
+                alert("1以上の正しい数値を入力してください。");
+                return;
+            }
+
+            const currentHolding = diploGiftType === 'money' ? playerCountry.money : playerCountry.food;
+            if (amount > currentHolding) {
+                alert("所持している以上の量を指定することはできません！");
+                return;
+            }
+
+            diploFinalAmount = amount; 
+            closeDiplomacyModal();
+            openConfirmModal('diplomacyProposal'); 
+        }
+
+        function runDiplomacy() {
+            const playerCountry = countries[selectedCountryKey];
+            const targetCountry = countries[diploTargetKey];
+            
+            if (diploGiftType === 'money') {
+                playerCountry.money -= diploFinalAmount;
+            } else {
+                playerCountry.food -= diploFinalAmount;
+            }
+            diplomatCount--; 
+
+            const typeNames = { treaty: "不可侵条約", alliance: "合従", giveLand: "譲渡", returnLand: "返還" };
+            const giftNames = { money: "国費", food: "兵糧" };
+
+            alert(`使者が ${targetCountry.name} へ到着しました。\n提示内容: [${typeNames[diploType]}]\n貢物: [${giftNames[diploGiftType]} ${diploFinalAmount}]`);
+
+            let baseSuccessRate = 20; 
+            baseSuccessRate += Math.floor(diploFinalAmount / 3); 
+            baseSuccessRate += Math.floor(targetCountry.discontent / 2); 
+
+            if (diploType === 'treaty') baseSuccessRate += 20; 
+            if (diploType === 'returnLand') baseSuccessRate -= 20; 
+
+            const dice = Math.random() * 100;
+            if (dice < baseSuccessRate) {
+                alert(`【外交成功】\n${targetCountry.name}の王はこちらの要求を全面的に受け入れました！`);
+            } else {
+                alert(`【外交失敗】\n${targetCountry.name}の王は提案を突っぱねました。`);
+            }
+
+            endTurn(); 
+        }
+
+
+        /* --- 軍事侵攻モーダルの制御ロジック --- */
+        function openInvasionModal() {
+            startInvasionFlow(); 
+        }
+
+        function startInvasionFlow() {
+            const playerCountry = countries[selectedCountryKey];
+            invasionTargetKey = null;
+            selectedGenerals = [];
+
+            document.getElementById('modal-step-title').textContent = "どの国へ侵攻しますか？";
+            document.getElementById('target-country-select-area').classList.remove('hidden');
+            document.getElementById('general-select-area').classList.add('hidden');
+            document.getElementById('modal-next-btn').classList.remove('hidden');
+            document.getElementById('modal-next-btn').disabled = true;
+            document.getElementById('modal-launch-btn').classList.add('hidden');
+
+            const neighborListDiv = document.getElementById('neighbor-list');
+            neighborListDiv.innerHTML = "";
+            
+            playerCountry.neighbors.forEach(targetKey => {
+                const targetCountry = countries[targetKey];
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = targetCountry.name;
+                btn.onclick = function() {
+                    document.querySelectorAll('#neighbor-list .select-grid-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    invasionTargetKey = targetKey;
+                    document.getElementById('modal-next-btn').disabled = false;
+                };
+                neighborListDiv.appendChild(btn);
+            });
+
+            document.getElementById('invasion-modal').classList.remove('hidden');
+        }
+
+        function goToGeneralSelect() {
+            if (!invasionTargetKey) return;
+
+            document.getElementById('modal-step-title').textContent = "将軍の選択";
+            document.getElementById('target-country-select-area').classList.add('hidden');
+            document.getElementById('general-select-area').classList.remove('hidden');
+            document.getElementById('modal-next-btn').classList.add('hidden');
+            document.getElementById('modal-launch-btn').classList.remove('hidden');
+            document.getElementById('modal-launch-btn').disabled = true;
+
+            const generalListDiv = document.getElementById('modal-general-list');
+            generalListDiv.innerHTML = "";
+            const playerCountry = countries[selectedCountryKey];
+
+            playerCountry.generals.forEach(generalName => {
+                const btn = document.createElement('button');
+                btn.className = "select-grid-btn";
+                btn.textContent = generalName;
+                btn.onclick = function() {
+                    if (selectedGenerals.includes(generalName)) {
+                        selectedGenerals = selectedGenerals.filter(g => g !== generalName);
+                        btn.classList.remove('active');
+                    } else {
+                        if (selectedGenerals.length < 2) {
+                            selectedGenerals.push(generalName);
+                            btn.classList.add('active');
+                        }
+                    }
+                    document.getElementById('modal-launch-btn').disabled = (selectedGenerals.length !== 2);
+                };
+                generalListDiv.appendChild(btn);
+            });
+        }
+
+        function confirmInvasionLaunch() {
+            closeInvasionModal();
+            openConfirmModal('invasion'); 
+        }
+
+        function runInvasion() {
+            const targetName = countries[invasionTargetKey].name;
+            const commander = selectedGenerals[0];
+            const viceCommander = selectedGenerals[1];
+            
+            alert(`総大将：${commander}\n副将：${viceCommander}\n率いる大軍勢が、${targetName}へ向けて進軍を開始しました！`);
+            endTurn();
+        }
+
+        function closeInvasionModal() {
+            document.getElementById('invasion-modal').classList.add('hidden');
+        }
+
+        function executeConfirmedAction() {
+            const action = pendingActionType;
+            closeConfirmModal();
+
+            if (action === 'farming') {
+                runFarming();
+            } else if (action === 'training') {
+                runTraining();
+            } else if (action === 'invasion') {
+                runInvasion();
+            } else if (action === 'greatWall') {
+                runBuildWall();
+            } else if (action === 'diplomacyProposal') {
+                runDiplomacy();
+            } else if (action === 'law_taxChange') {
+                runTaxChange();
+            } else if (action === 'hireGeneral') {
+                runHireGeneral();
+            } else if (action === 'buyDiplomat') {
+                runBuyDiplomat();
+            } else if (action === 'distribution') {
+                runDistribution();
+            } else if (action === 'spy_spyInfo' || action === 'spy_arson' || action === 'spy_flood') {
+                runSpyWork();
+            } else if (action === 'spy_assassinate') {
+                runAssassination();
+            } else if (action.startsWith('law_')) {
+                executeLaw(action.replace('law_', ''));
+            }
+        }
+    </script>
+</body>
+</html>
